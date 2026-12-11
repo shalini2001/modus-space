@@ -12,10 +12,10 @@ The table links each working stage to its supporting session records.
 | Plan | Milestone, alternatives considered, and scope deferred | [004](#session-004) |
 | Design | Submission flow, schema decisions, or checklist state transitions | [005](#session-005), [009](#session-009) |
 | Build | Focused diff and example input and output | [006](#session-006), [007](#session-007), [008](#session-008), [009](#session-009) |
-| Test | Fixture, expected and actual results, and regression coverage | [006](#session-006), [007](#session-007), [008](#session-008), [009](#session-009), [010](#session-010) |
-| Review | Finding, severity, human decision, and verification of the fix | [007](#session-007), [008](#session-008), [009](#session-009), [010](#session-010) |
-| Ship | Release commit, live URL or runnable package, setup steps, and smoke test | [003](#session-003) |
-| Automate | Script or workflow, trigger, and actual run log | [010](#session-010) |
+| Test | Fixture, expected and actual results, and regression coverage | [006](#session-006), [007](#session-007), [008](#session-008), [009](#session-009), [010](#session-010), [011](#session-011) |
+| Review | Finding, severity, human decision, and verification of the fix | [007](#session-007), [008](#session-008), [009](#session-009), [010](#session-010), [011](#session-011) |
+| Ship | Release commit, live URL or runnable package, setup steps, and smoke test | [003](#session-003), [011](#session-011) |
+| Automate | Script or workflow, trigger, and actual run log | [010](#session-010), [011](#session-011) |
 
 ## Reusable session template
 
@@ -265,3 +265,38 @@ The exact model selection, effort setting, and reasons for choosing them were un
 **Automate** — [bd21931](https://github.com/shalini2001/modus-space/commit/bd219318beddc58ee939bd1e06ed37584fe21d42) adds [CI](../.github/workflows/ci.yml) on push and pull request with Node 24, locked dependencies and a production build before Playwright. See the [reproduction steps](../README.md#verification).
 
 [GitHub Actions run 48808280336](https://github.com/shalini2001/modus-space/actions/runs/48808280336) completed successfully on Ubuntu for the push to main at bd21931, including the production build and Chromium suite. The pull request trigger was not exercised in this session.
+
+### Session 011
+
+**Date and lifecycle** — 2026-12-11 · Ship, Test, Review and Automate
+
+**Goal and human decision** — The developer requested a runnable Week 4 release, a clean-session rehearsal, CI verification and an audit of AC1–AC8 and all eight working stages. Codex used the public source archive to exercise the documented Node.js setup without credentials. Model family was GPT-6-based Codex. Exact variant, reasoning effort and selection rationale are unknown.
+
+**Ship** — [Download the tested ZIP](https://github.com/shalini2001/modus-space/archive/ef537d6f4e6baab827818e0f21d6824ccba9ff92.zip) for [ef537d6](https://github.com/shalini2001/modus-space/commit/ef537d6f4e6baab827818e0f21d6824ccba9ff92). Follow the [release instructions](../README.md#week-4-runnable-release). The downloaded ZIP had SHA-256 `49f44f472ff2eccd6ffa9818a1b482f49de8f4ab3021ccbaa461d87b40fdb521`. The commit identifies the source if GitHub regenerates the ZIP.
+
+**Fresh install and smoke test** — Downloaded anonymously and extracted to a new directory with no dependencies, build output or local environment file. Node 24.11.0 and npm 11.6.1 ran `npm ci` (489 packages, ESLint 9 deprecation warning), `npm run build` and `FIXTURE_MODE=true npm start -- --hostname 127.0.0.1 --port 3000`. In a new Chromium context at http://127.0.0.1:3000 the exact cabinet question and synthetic PNG produced the following three HTTP 200 responses without interception. Stopped the server after the rehearsal.
+
+| Turn | Input | Observed verdict | Clearance and outstanding checks |
+| --- | --- | --- | --- |
+| 1 | 1.2 m wide, 45 cm deep cabinet and unscaled PNG | needs_information | No comparison. Both alcove dimensions open. |
+| 2 | 125 cm width | needs_information | +50 mm width. Only depth open. |
+| 3 | 40 cm depth | not_feasible | +50 mm width and −50 mm depth. No open questions. The UI recommended a shallower cabinet and left installation space and delivery access unverified. |
+
+**Acceptance audit** — Results apply to the [fixture release](../README.md#week-4-runnable-release), [browser tests](../tests/e2e/assessment.e2e.ts), [contract checks](../tests/contract.test.ts) and [route tests](../tests/evaluate.test.ts). Hosted model inference and deployment were unrun. Fixture mode selects canned examples and cannot establish how a live model interprets arbitrary inputs.
+
+| Criterion | Result and evidence |
+| --- | --- |
+| AC1 | Pass. Text-only cabinet submission succeeded. A PDF plan triggered a JPEG/PNG message and retained goal, dimensions, product URL and photo. Retrying with both PNGs displayed the sectional sample with 900 mm spare. |
+| AC2 | Pass. Both prompt paths accepted valid fixtures and rejected missing or extra fields, wrong types and invalid values. |
+| AC3 | Pass in fixture mode. An unscaled image, .invalid URL and conflicting 119/125 cm widths left width open without a comparison. The fixture always asks for usable width. Explicit conflict wording was tested with a mocked model response. |
+| AC4 | Pass. 119, 120 and 125 cm against 1.2 m yielded −10, 0 and +50 mm. Chromium confirmed the zero-margin and unverified installation warnings. |
+| AC5 | Pass. Potentially load-bearing wall removal retained inspection and licensed sign-off guidance after both dimensions fit. The route test rejected a dropped flag. |
+| AC6 | Pass. The clean three-turn run above retained the width and resolved only the answered items. |
+| AC7 | Pass. A malformed 200 and a simulated 504 each preserved Turn 2 and the 40 cm draft. Retrying produced Turn 3 with two saved answers and no duplicate questions. |
+| AC8 | Pass for the runnable release. The anonymous archive included AGENTS.md and the evidence pack. The [public history](https://github.com/shalini2001/modus-space/commits/ef537d6f4e6baab827818e0f21d6824ccba9ff92/) uses stage prefixes. See the lifecycle index and hosted runs below. |
+
+**Review** — The index omitted later sessions, including Review and Automate. Restored their links and checked all eight stages. Understand records the homeowner scenario and safety constraints, Plan the scoped milestones and deferrals, Design the contract and checklist, and Build the submission and update code. Test and Review include expected outcomes, failures and fixes. Ship now references a runnable revision and Automate has recorded push results. Stage names remain provisional pending the rubric.
+
+[Tests c69d8e9](https://github.com/shalini2001/modus-space/commit/c69d8e90c007423a02979f8397c4b0a17fb8f07a) closed gaps in AC1 and AC3 browser coverage. The first AC1 run failed because the upload locator also matched the Remove button. Anchoring both labels fixed this test-only issue. In the clean archive, `npm run typecheck`, `npm run lint`, `npm run check:prompts` (44), `npm test` (105 including those 44) and `npm run test:e2e` (6 in 4.3 seconds on port 3262) all passed. Reviewed staged release changes and passed `git diff --cached --check`.
+
+**Automate** — Verified successful push runs for [37fe47a before the audit](https://github.com/shalini2001/modus-space/actions/runs/48809273129) and [ef537d6 for the release](https://github.com/shalini2001/modus-space/actions/runs/48810785211). The pull request trigger was unrun.

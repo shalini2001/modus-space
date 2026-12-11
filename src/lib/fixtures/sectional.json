@@ -1,0 +1,28 @@
+{
+  "verdict": {
+    "status": "needs_information",
+    "summary": "The sectional fits along the wall with 90 cm to spare. Delivery access and the chaise position still need checking.",
+    "requires_pro_inspection": false
+  },
+  "spatial_analysis": [
+    {
+      "axis": "width",
+      "available_mm": 4200,
+      "required_mm": 3300,
+      "clearance_mm": 900,
+      "source_ids": ["Measured wall", "Product specifications"]
+    }
+  ],
+  "risks_and_constraints": [
+    "The largest packaged section may be too wide for the doorway.",
+    "A chaise on the entry side could block the walking path."
+  ],
+  "missing_information": [
+    {"id": "entry.width", "question": "How wide is the narrowest clear door opening on the delivery route?", "answer_type": "measurement"},
+    {"id": "sofa.chaise", "question": "Facing the sofa, is the chaise on the left or right?", "answer_type": "text"}
+  ],
+  "recommendations": [
+    "Compare the largest package dimensions with each doorway and turn.",
+    "Mark the chaise footprint with tape and walk the route from the door."
+  ]
+}

@@ -32,3 +32,4 @@ test-results/
 
 # macOS
 .DS_Store
+next-env.d.ts

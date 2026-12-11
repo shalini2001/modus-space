@@ -1,0 +1,48 @@
+{
+  "title": "Assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "spatial_analysis", "risks_and_constraints", "missing_information", "recommendations"],
+  "properties": {
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "summary", "requires_pro_inspection"],
+      "properties": {
+        "status": {"type": "string", "enum": ["feasible", "not_feasible", "needs_information"]},
+        "summary": {"type": "string"},
+        "requires_pro_inspection": {"type": "boolean"}
+      }
+    },
+    "spatial_analysis": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["axis", "available_mm", "required_mm", "clearance_mm", "source_ids"],
+        "properties": {
+          "axis": {"type": "string", "enum": ["width", "depth", "height"]},
+          "available_mm": {"type": "number"},
+          "required_mm": {"type": "number"},
+          "clearance_mm": {"type": "number"},
+          "source_ids": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "risks_and_constraints": {"type": "array", "items": {"type": "string"}},
+    "missing_information": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "question", "answer_type"],
+        "properties": {
+          "id": {"type": "string"},
+          "question": {"type": "string"},
+          "answer_type": {"type": "string", "enum": ["measurement", "text"]}
+        }
+      }
+    },
+    "recommendations": {"type": "array", "items": {"type": "string"}}
+  }
+}

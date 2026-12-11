@@ -40,12 +40,13 @@ Maintain the pack in `docs/codex-evidence.md`. For each meaningful Codex session
 
 ## Run and verify
 
-These npm commands are placeholders until the web stack and scripts exist. Replace them with verified project commands when scaffolding.
+Use Node.js 24 and npm with the locked dependencies. The prompt checks exercise the fixture contract without calling a model.
 
 | Purpose | Command |
 | --- | --- |
 | Install locked dependencies | `npm ci` |
 | Start the web app | `npm run dev` |
+| Check TypeScript | `npm run typecheck` |
 | Check both prompts against schema fixtures | `npm run check:prompts` |
 | Run unit and integration tests | `npm test` |
 | Lint and build for production | `npm run lint && npm run build` |

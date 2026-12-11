@@ -19,9 +19,14 @@ export async function POST(request: Request) {
   }
 
   try {
-    return Response.json(await assess(input.draft, input.images), {
-      headers: { "X-Assessment-Source": liveEnabled() ? "openai" : "fixture" },
-    });
+    return Response.json(
+      await assess(input.draft, input.images, input.update),
+      {
+        headers: {
+          "X-Assessment-Source": liveEnabled() ? "openai" : "fixture",
+        },
+      },
+    );
   } catch (error) {
     const timeout = error instanceof OpenAI.APIConnectionTimeoutError;
     return Response.json(

@@ -4,6 +4,7 @@ import { useState, useRef, type FormEvent } from "react";
 import { maxFileBytes, uploadFields } from "@/lib/uploads";
 import sample from "@/lib/fixtures/request.json";
 import { parseAssessment, type Assessment } from "@/lib/schema";
+import type { Answer } from "@/lib/checklist";
 import Result from "@/components/Result";
 import Plan from "@/components/Plan";
 import s from "./page.module.css";
@@ -45,8 +46,13 @@ export default function RoomForm({ live }: { live: boolean }) {
   const [result, setResult] = useState<{
     value: Assessment;
     sample: boolean;
+    original: FormData;
+    answers: Answer[];
+    turn: number;
+    previousStatus?: Assessment["verdict"]["status"];
   }>();
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"initial" | "update" | null>(null);
+  const [updateError, setUpdateError] = useState("");
   const [error, setError] = useState("");
   const panel = useRef<HTMLElement>(null);
 
@@ -63,27 +69,76 @@ export default function RoomForm({ live }: { live: boolean }) {
         return;
       }
     }
-    setPending(true);
+    await evaluate(draft, []);
+  }
+
+  async function evaluate(
+    draft: FormData,
+    answers: Answer[],
+    previous?: typeof result,
+  ) {
+    const body = new FormData();
+    if (previous) {
+      if (
+        !answers.length ||
+        answers.every((a) =>
+          previous.answers.some((b) => b.id === a.id && b.value === a.value),
+        )
+      ) {
+        setUpdateError("Add or correct at least one answer.");
+        return;
+      }
+      const originalInputs: Record<string, string> = {};
+      for (const [name, value] of draft) {
+        if (typeof value === "string") originalInputs[name] = value;
+        else body.append(name, value);
+      }
+      body.set(
+        "evaluation",
+        JSON.stringify({
+          originalInputs,
+          previousAssessment: previous.value,
+          userAnswers: answers,
+          turn: previous.turn + 1,
+        }),
+      );
+    }
+    setPending(previous ? "update" : "initial");
+    setUpdateError("");
     setError("");
     try {
       const response = await fetch("/api/evaluate", {
         method: "POST",
-        body: draft,
+        body: previous ? body : draft,
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
       if (!response.ok)
-        throw new Error(data.error || "Assessment unavailable.");
+        throw new Error(data?.error || "Assessment unavailable.");
+      let value: Assessment;
+      try {
+        value = parseAssessment(data);
+      } catch {
+        throw new Error("Could not verify the assessment.");
+      }
+      const sample = response.headers.get("X-Assessment-Source") === "fixture";
+      if (previous && sample !== previous.sample)
+        throw new Error("Assessment mode changed.");
       setResult({
-        value: parseAssessment(data),
-        sample: response.headers.get("X-Assessment-Source") === "fixture",
+        value,
+        sample,
+        original: draft,
+        answers,
+        turn: (previous?.turn ?? 0) + 1,
+        previousStatus: previous?.value.verdict.status,
       });
       requestAnimationFrame(() => panel.current?.focus());
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Assessment unavailable.",
-      );
+      const message =
+        cause instanceof Error ? cause.message : "Assessment unavailable.";
+      if (previous) setUpdateError(message);
+      else setError(message);
     } finally {
-      setPending(false);
+      setPending(null);
     }
   }
 
@@ -113,7 +168,7 @@ export default function RoomForm({ live }: { live: boolean }) {
         <p className={s.intro}>
           {live
             ? "Your text and attached images will be sent to OpenAI. Include measurements in m, cm or mm and leave out personal details."
-            : "Demo mode checks uploads locally and returns the same sample assessment every time."}
+            : "Demo mode uses a sample sectional or the cabinet example in the README. Answer the checklist to update the fit check."}
         </p>
         <div className={s.grid}>
           <form
@@ -164,8 +219,8 @@ export default function RoomForm({ live }: { live: boolean }) {
                 {error} Your entries are still here. Please retry.
               </p>
             )}
-            <button disabled={pending}>
-              {pending
+            <button disabled={!!pending}>
+              {pending === "initial"
                 ? "Checking…"
                 : error
                   ? "Retry"
@@ -181,7 +236,18 @@ export default function RoomForm({ live }: { live: boolean }) {
             tabIndex={-1}
             aria-label="Room fit assessment"
           >
-            {result ? <Result {...result} /> : <Plan />}
+            {result ? (
+              <Result
+                {...result}
+                pending={pending}
+                error={updateError}
+                onUpdate={(answers) =>
+                  evaluate(result.original, answers, result)
+                }
+              />
+            ) : (
+              <Plan />
+            )}
           </section>
         </div>
       </main>

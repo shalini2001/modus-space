@@ -1,9 +1,10 @@
+import { followUp, InputError } from "./answers";
 import sharp from "sharp";
 import { maxFileBytes, uploadFields } from "../lib/uploads";
 
 export type Draft = { goal: string; dimensions?: string; notes?: string };
 export type Evidence = { label: string; dataUrl: string };
-export class InputError extends Error {}
+export { InputError };
 
 async function decode(file: File, label: string): Promise<Evidence> {
   if (!file.size || file.size > maxFileBytes)
@@ -93,10 +94,24 @@ export async function submission(request: Request) {
         throw new InputError("Choose a JPEG or PNG file for each upload.");
       files.set(key, file);
     }
-    draft = Object.fromEntries(fields);
+    if (fields.has("evaluation")) {
+      const data = fields.get("evaluation");
+      if (
+        fields.size !== 1 ||
+        typeof data !== "string" ||
+        Buffer.byteLength(data) > 65536
+      )
+        throw tooLarge;
+      draft = JSON.parse(data);
+      if (!draft?.originalInputs)
+        throw new InputError("Include the original room details.");
+    } else draft = Object.fromEntries(fields);
   } else {
     draft = await payload.json();
   }
+  const update =
+    draft?.originalInputs !== undefined ? followUp(draft) : undefined;
+  if (update) draft = draft.originalInputs;
   if (typeof draft?.goal !== "string" || !draft.goal.trim())
     throw new InputError("Describe what you want to check.");
   if (
@@ -114,5 +129,5 @@ export async function submission(request: Request) {
     const file = files.get(key);
     if (file) images.push(await decode(file, label));
   }
-  return { draft: draft as Draft, images };
+  return { draft: draft as Draft, images, update };
 }

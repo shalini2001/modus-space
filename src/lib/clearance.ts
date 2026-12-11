@@ -22,3 +22,11 @@ export function compare(available: Dimension, required: Dimension) {
     clearance_mm: available_mm - required_mm,
   };
 }
+
+export function answerMillimetres(value: string) {
+  const match = /^(\d+(?:\.\d+)?)\s*(mm|cm|m)$/.exec(
+    value.trim().toLowerCase(),
+  );
+  if (!match) throw new Error("Missing measurement or unit");
+  return millimetres([Number(match[1]), match[2] as Dimension[1]]);
+}

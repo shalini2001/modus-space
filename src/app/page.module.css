@@ -236,7 +236,10 @@
   margin-top: 5px;
 }
 .result b {
-  text-transform: capitalize;
+  display: block;
+}
+.result b::first-letter {
+  text-transform: uppercase;
 }
 @media (max-width: 800px) {
   .grid {
@@ -253,4 +256,38 @@
     float: none;
     margin-left: 5px;
   }
+}
+.result {
+  overflow-wrap: anywhere;
+}
+.result fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.result summary {
+  cursor: pointer;
+  margin-bottom: 12px;
+  color: #175c49;
+}
+.result select {
+  display: block;
+  width: 100%;
+  font: inherit;
+  margin-top: 7px;
+  padding: 12px;
+  border: 1px solid #cbd6ce;
+  border-radius: 9px;
+  background: white;
+  color: inherit;
+}
+.change,
+.result [role="alert"] {
+  border-radius: 8px;
+  padding: 12px;
+  background: #e7f3eb;
+}
+.result [role="alert"] {
+  background: #fff1ea;
 }

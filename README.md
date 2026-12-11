@@ -9,6 +9,20 @@ npm run dev
 
 With no API key, open [localhost:3000](http://localhost:3000) and choose **View sample assessment**. The [example request](src/lib/fixtures/request.json) compares a 330 cm sectional with a 4.2 m wall. Expect 900 mm of spare width and questions about doorway width and chaise position.
 
+## Week 4 runnable release
+
+Unpack the source archive in a new directory. From the directory containing `package-lock.json`, use Node.js 24 and npm. Dependency installation needs network access or a populated npm cache. No environment file or API key is required.
+
+```sh
+npm ci
+npm run build
+FIXTURE_MODE=true npm start -- --hostname 127.0.0.1 --port 3000
+```
+
+In PowerShell, use `$env:FIXTURE_MODE="true"` before running `npm start -- --hostname 127.0.0.1 --port 3000`. Open [the local app](http://127.0.0.1:3000) in a private window. Follow the cabinet demo below, using **View sample assessment** after editing the form. Expect **More information needed** until the depth answer changes the verdict to **Not feasible**. The recommendation should suggest a shallower cabinet. Installation and delivery still need checking. Stop the server with Ctrl+C.
+
+This release demonstrates two fixed examples. Use the exact cabinet question below to select that fixture. Other goals select the sectional sample. Fixture mode does not interpret arbitrary room descriptions or images. See [Verification](#verification) for the automated smoke test.
+
 ## Re-evaluate a fit
 
 Answer one or more questions and choose **Re-evaluate**. For the sectional, try an 80 cm doorway, then select a chaise side and enter 85 cm for the largest package. The sample reports a 50 mm shortfall. Expand **Review or correct answers** to revise a measurement.

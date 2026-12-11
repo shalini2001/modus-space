@@ -4,18 +4,18 @@ Use this log to trace Codex contributions from the initial feasibility brief to 
 
 ## Lifecycle index
 
-Link each relevant session below. A link records a contribution, not completion of the stage. A dash means no evidence logged yet.
+The table links each working stage to its supporting session records.
 
 | Stage | Evidence to attach | Sessions |
 | --- | --- | --- |
-| Understand | User need, constraints, and observable acceptance criteria | [001](#session-001), [002](#session-002) |
+| Understand | User need, constraints, and observable acceptance criteria | [001](#session-001), [002](#session-002), [004](#session-004) |
 | Plan | Milestone, alternatives considered, and scope deferred | [004](#session-004) |
-| Design | Submission flow, schema decisions, or checklist state transitions | [005](#session-005) |
-| Build | Focused diff and example input and output | [006](#session-006) |
-| Test | Fixture, expected and actual results, and regression coverage | [006](#session-006) |
-| Review | Finding, severity, human decision, and verification of the fix | — |
+| Design | Submission flow, schema decisions, or checklist state transitions | [005](#session-005), [009](#session-009) |
+| Build | Focused diff and example input and output | [006](#session-006), [007](#session-007), [008](#session-008), [009](#session-009) |
+| Test | Fixture, expected and actual results, and regression coverage | [006](#session-006), [007](#session-007), [008](#session-008), [009](#session-009), [010](#session-010) |
+| Review | Finding, severity, human decision, and verification of the fix | [007](#session-007), [008](#session-008), [009](#session-009), [010](#session-010) |
 | Ship | Release commit, live URL or runnable package, setup steps, and smoke test | [003](#session-003) |
-| Automate | Script or workflow, trigger, and actual run log | — |
+| Automate | Script or workflow, trigger, and actual run log | [010](#session-010) |
 
 ## Reusable session template
 

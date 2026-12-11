@@ -112,20 +112,42 @@
   outline: 3px solid #57a592;
   outline-offset: 2px;
 }
-.upload {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex-wrap: wrap;
+.help {
+  color: #536761;
   font-size: 14px;
-  border: 1px dashed #b9c9c0;
-  border-radius: 9px;
-  padding: 15px;
-  color: #50645b;
+}
+.upload {
+  position: relative;
+}
+.upload input {
+  padding: 8px;
+  font-size: 14px;
   background: #fafbf9;
 }
-.upload small {
-  margin-left: auto;
+.upload input::file-selector-button {
+  background: #e7f3eb;
+  color: #175c49;
+  font-weight: 600;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-right: 10px;
+  cursor: pointer;
+}
+.card .upload button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: auto;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;
+  color: #175c49;
+  background: white;
+  text-decoration: underline;
+}
+.upload:has(button) small {
+  display: none;
 }
 .card button {
   display: flex;

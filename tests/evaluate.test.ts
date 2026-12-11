@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import sharp from "sharp";
+import { maxFileBytes } from "../src/lib/uploads";
 import { POST } from "../src/app/api/evaluate/route";
 import schema from "../src/lib/schema/assessment.v1.schema.json";
 import fixture from "../src/lib/fixtures/sectional.json";
@@ -14,7 +16,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function post(body: string) {
+function post(body: string | FormData) {
   return POST(
     new Request("http://localhost/api/evaluate", { method: "POST", body }),
   );
@@ -229,4 +231,173 @@ it.each([
   expect(
     (await post(JSON.stringify({ ...cabinet, dimensions: "119 cm" }))).status,
   ).toBe(502);
+});
+
+function form() {
+  const input = new FormData();
+  input.set(
+    "goal",
+    "Will this cabinet fit? See https://example.invalid/product",
+  );
+  return input;
+}
+
+function synthetic(width = 30, height = 20) {
+  return sharp({
+    create: { width, height, channels: 3, background: "#91aa97" },
+  });
+}
+
+function attach(
+  input: FormData,
+  field: string,
+  bytes: Uint8Array,
+  type = "image/png",
+) {
+  input.append(
+    field,
+    new Blob([new Uint8Array(bytes)], { type }),
+    "private-name.png",
+  );
+}
+
+it.each(["none", "roomPhoto", "floorPlan", "both"])(
+  "accepts multipart fixture input with %s",
+  async (choice) => {
+    const input = form();
+    if (choice === "roomPhoto" || choice === "both")
+      attach(
+        input,
+        "roomPhoto",
+        await synthetic().jpeg().toBuffer(),
+        "image/jpeg",
+      );
+    if (choice === "floorPlan" || choice === "both")
+      attach(input, "floorPlan", await synthetic().png().toBuffer());
+    const response = await post(input);
+    expect(await response.json()).toEqual(fixture);
+    expect(response.headers.get("X-Assessment-Source")).toBe("fixture");
+    expect(fetch).not.toHaveBeenCalled();
+  },
+);
+
+it("sends labeled, oriented images without names or EXIF and keeps image-only dimensions unknown", async () => {
+  const input = form();
+  attach(input, "floorPlan", await synthetic().png().toBuffer());
+  attach(
+    input,
+    "roomPhoto",
+    await synthetic().withMetadata({ orientation: 6 }).jpeg().toBuffer(),
+    "image/jpeg",
+  );
+  respond(JSON.stringify(unknown));
+  const response = await post(input);
+  expect(await response.json()).toEqual(unknown);
+  const raw = String(vi.mocked(fetch).mock.calls[0][1]?.body);
+  expect(raw).not.toContain("private-name");
+  const body = JSON.parse(raw);
+  expect(body.store).toBe(false);
+  expect(body.text.format.schema).toEqual(schema);
+  const [context, photoLabel, photo, planLabel, plan] = body.input[0].content;
+  expect(JSON.parse(context.text)).toEqual({
+    draft: { goal: input.get("goal") },
+    measurements_mm: {},
+    inspectionRequired: false,
+  });
+  expect(photoLabel.text).toBe("Room photo");
+  expect(planLabel.text).toBe("Floor plan");
+  for (const item of [photo, plan]) {
+    expect(item.type).toBe("input_image");
+    expect(item.image_url).toMatch(/^data:image\/jpeg;base64,/);
+    const meta = await sharp(
+      Buffer.from(item.image_url.split(",")[1], "base64"),
+    ).metadata();
+    expect(meta.exif).toBeUndefined();
+    expect(meta.width).toBe(item === photo ? 20 : 30);
+  }
+});
+
+it("rejects invented clearances from unscaled plans", async () => {
+  const input = form();
+  attach(input, "floorPlan", await synthetic().png().toBuffer());
+  respond(JSON.stringify(comparison(125, 50)));
+  expect((await post(input)).status).toBe(502);
+});
+
+it("rejects invalid uploads even with the fixture fallback enabled", async () => {
+  const input = form();
+  attach(input, "roomPhoto", new Uint8Array([1, 2, 3]));
+  const response = await post(input);
+  expect(response.status).toBe(422);
+  expect((await response.json()).error).toContain("Room photo");
+});
+
+it.each([
+  "empty",
+  "oversize",
+  "unsupported",
+  "spoofed",
+  "truncated",
+  "too wide",
+  "too many pixels",
+  "duplicate",
+  "unknown",
+  "not a file",
+  "duplicate text",
+  "long text",
+])("rejects %s multipart evidence before inference", async (kind) => {
+  vi.stubEnv("OPENAI_API_KEY", "synthetic-key");
+  const input = form();
+  const png = await synthetic().png().toBuffer();
+  switch (kind) {
+    case "empty":
+      attach(input, "floorPlan", new Uint8Array());
+      break;
+    case "oversize":
+      attach(input, "floorPlan", new Uint8Array(maxFileBytes + 1));
+      break;
+    case "unsupported":
+      attach(input, "floorPlan", png, "application/pdf");
+      break;
+    case "spoofed":
+      attach(input, "floorPlan", png, "image/jpeg");
+      break;
+    case "truncated":
+      attach(input, "floorPlan", png.subarray(0, 45));
+      break;
+    case "too wide":
+      attach(input, "floorPlan", await synthetic(8193, 1).png().toBuffer());
+      break;
+    case "too many pixels":
+      attach(input, "floorPlan", await synthetic(5000, 4001).png().toBuffer());
+      break;
+    case "duplicate":
+      attach(input, "floorPlan", png);
+      attach(input, "floorPlan", png);
+      break;
+    case "unknown":
+      attach(input, "other", png);
+      break;
+    case "not a file":
+      input.set("roomPhoto", "https://example.invalid");
+      break;
+    case "duplicate text":
+      input.append("goal", "replacement");
+      break;
+    case "long text":
+      input.set("notes", "a".repeat(2001));
+      break;
+  }
+  const response = await post(input);
+  expect(response.status).toBe(422);
+  expect(await response.text()).not.toContain("private-name");
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("bounds multipart bytes even without a Content-Length header", async () => {
+  const input = form();
+  attach(input, "roomPhoto", new Uint8Array(2 * maxFileBytes + 65536));
+  const response = await post(input);
+  expect(response.status).toBe(422);
+  expect((await response.json()).error).toContain("too large");
 });

@@ -4,8 +4,7 @@ import sectional from "../lib/fixtures/sectional.json";
 import schema from "../lib/schema/assessment.v1.schema.json";
 import { initialAssessment } from "./prompts";
 import { feasibility } from "./prompts/turn-one";
-
-type Draft = { goal: string; dimensions?: string; notes?: string };
+import type { Draft, Evidence } from "./submission";
 
 export function liveEnabled() {
   return Boolean(process.env.OPENAI_API_KEY?.trim());
@@ -29,7 +28,7 @@ function measurements(draft: Draft) {
   return facts;
 }
 
-export async function assess(draft: Draft) {
+export async function assess(draft: Draft, images: Evidence[] = []) {
   if (!liveEnabled()) return initialAssessment(sectional);
 
   const facts = measurements(draft);
@@ -43,15 +42,33 @@ export async function assess(draft: Draft) {
     timeout: 45_000,
     maxRetries: 0,
   });
+  const context = JSON.stringify({
+    draft,
+    measurements_mm: Object.fromEntries(facts),
+    inspectionRequired,
+  });
   const response = await client.responses.create({
     model: process.env.OPENAI_MODEL?.trim() || "gpt-5-mini",
     store: false,
     instructions: feasibility,
-    input: JSON.stringify({
-      draft,
-      measurements_mm: Object.fromEntries(facts),
-      inspectionRequired,
-    }),
+    input: images.length
+      ? [
+          {
+            role: "user",
+            content: [
+              { type: "input_text", text: context },
+              ...images.flatMap(({ label, dataUrl }) => [
+                { type: "input_text" as const, text: label },
+                {
+                  type: "input_image" as const,
+                  image_url: dataUrl,
+                  detail: "high" as const,
+                },
+              ]),
+            ],
+          },
+        ]
+      : context,
     text: {
       format: {
         type: "json_schema",

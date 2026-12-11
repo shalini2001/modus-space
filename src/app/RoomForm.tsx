@@ -1,11 +1,45 @@
 "use client";
 
 import { useState, useRef, type FormEvent } from "react";
+import { maxFileBytes, uploadFields } from "@/lib/uploads";
 import sample from "@/lib/fixtures/request.json";
 import { parseAssessment, type Assessment } from "@/lib/schema";
 import Result from "@/components/Result";
 import Plan from "@/components/Plan";
 import s from "./page.module.css";
+
+function Upload({ name, label }: { name: string; label: string }) {
+  const field = useRef<HTMLInputElement>(null);
+  const [selected, setSelected] = useState(false);
+  return (
+    <div className={s.upload}>
+      <label>
+        {label} <small>Optional</small>
+        <input
+          ref={field}
+          name={name}
+          type="file"
+          accept="image/jpeg,image/png"
+          aria-describedby="upload-help"
+          onChange={(event) => setSelected(Boolean(event.target.files?.length))}
+        />
+      </label>
+      {selected && (
+        <button
+          type="button"
+          aria-label={`Remove ${label.toLowerCase()}`}
+          onClick={() => {
+            if (field.current) field.current.value = "";
+            setSelected(false);
+            field.current?.focus();
+          }}
+        >
+          Remove
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function RoomForm({ live }: { live: boolean }) {
   const [result, setResult] = useState<{
@@ -19,14 +53,22 @@ export default function RoomForm({ live }: { live: boolean }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    const draft = Object.fromEntries(new FormData(event.currentTarget));
+    const draft = new FormData(event.currentTarget);
+    for (const name of Object.keys(uploadFields)) {
+      const file = draft.get(name);
+      if (!(file instanceof File)) continue;
+      if (!file.name && !file.size) draft.delete(name);
+      if (file.size > maxFileBytes) {
+        setError("Choose images up to 5 MiB each.");
+        return;
+      }
+    }
     setPending(true);
     setError("");
     try {
       const response = await fetch("/api/evaluate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draft),
+        body: draft,
       });
       const data = await response.json();
       if (!response.ok)
@@ -70,11 +112,17 @@ export default function RoomForm({ live }: { live: boolean }) {
         <h1>Room fit check</h1>
         <p className={s.intro}>
           {live
-            ? "Your text will be sent to OpenAI. Include measurements in m, cm or mm and leave out personal details."
-            : "Demo mode uses the same sample assessment for every submission."}
+            ? "Your text and attached images will be sent to OpenAI. Include measurements in m, cm or mm and leave out personal details."
+            : "Demo mode checks uploads locally and returns the same sample assessment every time."}
         </p>
         <div className={s.grid}>
-          <form className={s.card} onSubmit={submit}>
+          <form
+            className={s.card}
+            onSubmit={submit}
+            method="post"
+            action="/api/evaluate"
+            encType="multipart/form-data"
+          >
             <h2>Room details</h2>
             <label>
               What would you like to check?
@@ -104,22 +152,13 @@ export default function RoomForm({ live }: { live: boolean }) {
                 maxLength={2000}
               />
             </label>
-            <div className={s.upload}>
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                fill="none"
-                strokeWidth="1.6"
-                aria-hidden
-              >
-                <rect x="3" y="3" width="18" height="18" rx="3" />
-                <circle cx="9" cy="9" r="2" />
-                <path d="m4 19 5-5 3 3 5-6 4 5" />
-              </svg>
-              Room photo or floor plan <small>Coming soon</small>
-            </div>
+            <p id="upload-help" className={s.help}>
+              JPEG or PNG, up to 5 MiB and 20 megapixels each. Remove
+              identifying details. Enter measurements above to confirm scale.
+            </p>
+            {Object.entries(uploadFields).map(([name, label]) => (
+              <Upload key={name} name={name} label={label} />
+            ))}
             {error && (
               <p role="alert">
                 {error} Your entries are still here. Please retry.

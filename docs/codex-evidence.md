@@ -241,3 +241,27 @@ The exact model selection, effort setting, and reasons for choosing them were un
 | Staged review and git diff --cached --check | Implementation and test diffs reviewed. Both whitespace checks passed. |
 
 **Review** — The first browser assertion failed because CSS capitalized the unit as “Mm”. Restricted capitalization to the first letter of each comparison. Rebuilt and repeated the case-sensitive check at both widths. Both displayed “mm”. Hosted model quality, account access and deployment remain unverified.
+
+### Session 010
+
+**Date and lifecycle** — 2026-12-11 · Test, Review and Automate
+
+**Goal and human decision** — The developer requested push and pull request CI, deterministic browser coverage of re-evaluation, professional sign-off and recovery, a local production build and a push. The browser suite uses the existing cabinet fixture and a generated unscaled PNG. Live inference and deployment were unrun.
+
+**Codex settings** — GPT-6-based Codex. Exact variant, reasoning effort and selection rationale are unknown.
+
+**Test** — [1a8cfa9](https://github.com/shalini2001/modus-space/commit/1a8cfa9d3f5960da13f0629c379ae6714fee21fd) adds [four Chromium cases](../tests/e2e/assessment.e2e.ts). Each starts in a fresh browser context. The production server runs at http://127.0.0.1:3262 with FIXTURE_MODE=true and an empty API key.
+
+| Local check | Expected and observed result |
+| --- | --- |
+| Node 24.11.0, npm 11.6.1, `npm ci --offline --no-fund --no-audit` | Locked installation succeeded with an ESLint 9 deprecation warning. Initial registry access and browser cache writes required sandbox approval. |
+| `npm run typecheck`, `npm run lint`, `npm run check:prompts`, `npm test` | TypeScript and lint passed. All 44 contract checks passed, included in 105 passing Vitest tests. |
+| `npm run build`, `npm run test:e2e` | Next.js 16.5.1 built / and /api/evaluate. All four Playwright tests passed in 3.5 seconds after the fixes below. |
+| Partial answers and recovery | No comparison from the image alone. Width 125 cm gave +50 mm with depth open. A one-off invalid HTTP 200 body and a simulated HTTP 504 each preserved Turn 2, the verdict, width and 40 cm draft. Each retry reached Turn 3 with −50 mm depth, retained width, two saved answers, no open questions and a Not feasible verdict. |
+| Safety and boundary | A potentially load-bearing wall kept the inspection warning and sign-off guidance across both turns despite +50 mm on both axes. Separately, 120 cm width and 0.5 m depth yielded Feasible with zero width margin and unverified installation space disclosed. |
+
+**Review** — The sandbox initially blocked loopback binding. With local server access, two recovery assertions matched both the assessment alert and the Next.js route announcer. Scoped the locator to the assessment region and repeated the checks successfully. Reviewed the staged test and workflow diffs and passed `git diff --cached --check` for each.
+
+**Automate** — [bd21931](https://github.com/shalini2001/modus-space/commit/bd219318beddc58ee939bd1e06ed37584fe21d42) adds [CI](../.github/workflows/ci.yml) on push and pull request with Node 24, locked dependencies and a production build before Playwright. See the [reproduction steps](../README.md#verification).
+
+[GitHub Actions run 48808280336](https://github.com/shalini2001/modus-space/actions/runs/48808280336) completed successfully on Ubuntu for the push to main at bd21931, including the production build and Chromium suite. The pull request trigger was not exercised in this session.

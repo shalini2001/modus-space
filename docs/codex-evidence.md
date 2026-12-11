@@ -10,7 +10,7 @@ Link each relevant session below. A link records a contribution, not completion 
 | --- | --- | --- |
 | Understand | User need, constraints, and observable acceptance criteria | [001](#session-001), [002](#session-002) |
 | Plan | Milestone, alternatives considered, and scope deferred | [004](#session-004) |
-| Design | Submission flow, schema decisions, or checklist state transitions | — |
+| Design | Submission flow, schema decisions, or checklist state transitions | [005](#session-005) |
 | Build | Focused diff and example input and output | — |
 | Test | Fixture, expected and actual results, and regression coverage | — |
 | Review | Finding, severity, human decision, and verification of the fix | — |
@@ -122,3 +122,25 @@ The exact model selection, effort setting, and reasons for choosing them were un
 **Verification** — A Python check confirmed four weekly milestones, AC1–AC8, local document links, session anchors, and the sample width and depth calculations. Application tests, prompt checks, lint, and build remain unrun because the repository has no application or package scripts. The demo describes expected behavior.
 
 **Open items** — Scaffold the app, define the shared schema, and verify the Week 1 fixture flow.
+
+### Session 005
+
+**Date and task** — 2026-12-11 · Design the web app and assessment contract
+
+**Lifecycle** — Design
+
+**Human decision** — The developer requested a recommended stack, application structure, both turn flows, and a strict JSON schema. Stack and hosting choices remain proposals.
+
+**Codex contribution** — Wrote the [architecture](architecture.md) and [v1 schema](architecture.md#strict-assessment-schema-v1). Proposed a single Node.js process for the solo demo, documented session loss on restart, and separated response validation from evidence, clearance, and inspection checks.
+
+| Codex task | Model | Reasoning effort | Why this model | Why this effort |
+| --- | --- | --- | --- | --- |
+| Design the architecture and check the schema | Unknown | Unknown | Unknown | Unknown |
+
+| Check | Result |
+| --- | --- |
+| Python `jsonschema.Draft202012Validator.check_schema` and recursive object checks | Passed. Every object requires all declared fields and rejects additional properties. |
+| In-memory cabinet fixtures for Turns 1–3 | All three structurally valid responses passed. |
+| Missing keys, unexpected fields, wrong types, incomplete checklist item, and invalid status | All 12 malformed variants were rejected. |
+
+**Open items** — Extract the schema during scaffolding and retain fixtures as regression tests. Live model compatibility, domain checks, app tests, lint, and build remain unrun. The repository contains design documents only.

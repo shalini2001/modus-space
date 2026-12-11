@@ -9,6 +9,18 @@ npm run dev
 
 With no API key, open [localhost:3000](http://localhost:3000) and choose **View sample assessment**. The [example request](src/lib/fixtures/request.json) compares a 330 cm sectional with a 4.2 m wall. Expect 900 mm of spare width and questions about doorway width and chaise position.
 
+## Run with Docker
+
+With Docker Compose v2 running, use the repository root and leave port 3000 free.
+
+```sh
+docker compose up --build
+```
+
+Open [localhost:3000](http://localhost:3000). With no key, choose **View sample assessment** for the fixture demo. For live mode, export `OPENAI_API_KEY` in your shell or set it in an untracked `.env` beside `docker-compose.yml`, then run the same command. Compose passes the key at runtime and does not automatically read `.env.local`. Confirm **AI assessment** before submitting. Live calls may incur charges.
+
+Port 3000 is published on all host interfaces. Use a trusted network and keep the demo private. Stop with Ctrl+C and run `docker compose down` to remove the container.
+
 ## Week 4 runnable release
 
 Unpack the source archive in a new directory. From the directory containing `package-lock.json`, use Node.js 24 and npm. Dependency installation needs network access or a populated npm cache. No environment file or API key is required.

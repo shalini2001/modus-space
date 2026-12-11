@@ -37,6 +37,17 @@ Both modes validate the request size, field names, file types, signatures, dimen
 
 Run `npm run typecheck`, `npm run check:prompts`, `npm test`, `npm run lint` and `npm run build`. Use `npm start` to serve a production build.
 
+To repeat the [CI browser checks](.github/workflows/ci.yml) from a fresh checkout with Node.js 24, run
+
+```sh
+npm ci
+npx playwright install --only-shell chromium
+npm run build
+npm run test:e2e
+```
+
+On Linux, add `--with-deps` to the browser install command if system libraries are missing. Playwright starts and stops its own production server on `127.0.0.1:3262`. Leave that port free. It forces fixture mode and clears the server API key. Rebuild after app changes. Every push and pull request runs the checks above and the [browser journeys](tests/e2e/assessment.e2e.ts).
+
 Both turns share [assessment v1](src/lib/schema/assessment.v1.schema.json). Run `npm run schema:types` after editing the schema and review the generated type diff. Ajv checks the response on the server and before display. The [turn checks](src/server/prompts/index.ts) exercise fixture outputs without a model.
 
 See the [project plan](docs/project-plan.md), [architecture](docs/architecture.md) and [evidence pack](docs/codex-evidence.md).

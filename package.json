@@ -9,11 +9,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint src tests",
+    "lint": "eslint src tests playwright.config.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "check:prompts": "vitest run tests/contract.test.ts",
     "test": "vitest run",
-    "schema:types": "json2ts -i src/lib/schema/assessment.v1.schema.json -o src/lib/schema/assessment.ts"
+    "schema:types": "json2ts -i src/lib/schema/assessment.v1.schema.json -o src/lib/schema/assessment.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "ajv": "^8.17.1",
@@ -24,6 +25,7 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",

@@ -173,3 +173,26 @@ The exact model selection, effort setting, and reasons for choosing them were un
 | git diff --cached --check | No whitespace errors | Passed for the reviewed build diff | Pass |
 
 **Open items** — AC2 exercised with fixtures. AC1 upload handling remains unrun. The image area is a placeholder. Live prompts, personalized comparisons and a browser checklist answer loop remain future work.
+
+### Session 007
+
+**Date and lifecycle** — 2026-12-11 · Build, Test and Review
+
+**Goal and human decision** — The developer requested a real Turn 1 Responses API integration, retaining the schema, server validation and fixture fallback, followed by checks, evidence, commit and push.
+
+**Codex settings** — GPT-6-based Codex. Exact variant, reasoning effort and selection rationale unknown. The application defaults to configurable `gpt-5-mini` for strict Structured Outputs. No hosted inference was run.
+
+**Changes** — [Build 5c44025](https://github.com/shalini2001/modus-space/commit/5c440254e22ccbae2f9830dd10fd7b84364ad1bd) connects the [prompt](../src/server/prompts/turn-one.ts) and [SDK adapter](../src/server/turn-one.ts) to the existing text form and shared v1 schema. See [setup](../README.md) and [synthetic request and response cases](../tests/evaluate.test.ts).
+
+**Review** — An unrelated sectional result could mislead someone after a failed model call. Use the labeled fixture only without a key. Reject upstream failures, refusals, unsupported measurements, inconsistent arithmetic and missing required inspection flags. Tests verified sanitized errors and successful retry. Matching numbers to subjects and resolving ambiguous language still depend on model judgment.
+
+| Check | Expected and observed outcome |
+| --- | --- |
+| SDK install and npm ci --offline --no-fund | Initial registry lookup failed in the sandbox. Network-enabled install succeeded. Locked install passed on Node 24.11.0 with 486 packages and an ESLint deprecation warning. |
+| npm run typecheck and npm run check:prompts | TypeScript passed. Both fixture contracts passed all 43 checks. |
+| npm test | 67 passed including mocked SDK requests, malformed output, refusal, timeout, conflict clarification and wall inspection. For a 1.2 m cabinet and 119, 120 and 125 cm openings, expected and validated clearances were −10, 0 and +50 mm. |
+| npm run lint and npm run build | Clean lint and successful production build of / and /api/evaluate. |
+| Production HTTP smoke | Loopback initially blocked by sandbox. After permission, Next start on 127.0.0.1 ports 3257 and 3258 showed the respective demo and AI labels. POST of the [sample](../src/lib/fixtures/request.json) returned 200, matching source headers and 900 mm clearance for both the fixture and a local Responses stub. |
+| Staged review and git diff --cached --check | Implementation diff inspected and whitespace check passed. |
+
+**Unrun** — No API key available for hosted model verification. Live response quality and account access remain unverified. Uploads and the interactive Turn 2 loop remain outside this text integration.

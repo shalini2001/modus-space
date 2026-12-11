@@ -7,7 +7,13 @@ const labels = {
   needs_information: "More information needed",
 };
 
-export default function Result({ value }: { value: Assessment }) {
+export default function Result({
+  value,
+  sample,
+}: {
+  value: Assessment;
+  sample: boolean;
+}) {
   const {
     verdict,
     spatial_analysis,
@@ -17,13 +23,16 @@ export default function Result({ value }: { value: Assessment }) {
   } = value;
   return (
     <div className={s.result}>
-      <small>Sample assessment · Living room</small>
+      <small>
+        {sample ? "Sample assessment · Living room" : "AI assessment"}
+      </small>
       <h2>{labels[verdict.status]}</h2>
       <p>{verdict.summary}</p>
       {verdict.requires_pro_inspection && (
         <strong>Arrange a professional inspection before proceeding.</strong>
       )}
       <h3>Spatial analysis</h3>
+      {!spatial_analysis.length && <p>No confirmed comparison yet.</p>}
       {spatial_analysis.map((row, i) => (
         <div key={i}>
           <b>
@@ -56,7 +65,7 @@ export default function Result({ value }: { value: Assessment }) {
           <li key={i}>{tip}</li>
         ))}
       </ul>
-      <small>This example does not provide professional approval.</small>
+      <small>This assessment does not provide professional approval.</small>
     </div>
   );
 }

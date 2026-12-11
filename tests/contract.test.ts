@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { initialAssessment, reevaluation } from "../src/server/prompts";
 import fixture from "../src/lib/fixtures/sectional.json";
-import { compare } from "../src/lib/fixtures/clearance";
+import { compare } from "../src/lib/clearance";
 
 const previous = initialAssessment(fixture);
 

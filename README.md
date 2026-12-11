@@ -1,15 +1,21 @@
 # Modus Space
 
-A Week 1 room-fit demo built with Next.js App Router and TypeScript. Use Node.js 24 and npm.
+A Turn 1 room-fit assistant built with Next.js App Router and TypeScript. Use Node.js 24 and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) and choose **View sample assessment**. The [example request](src/lib/fixtures/request.json) compares a 330 cm sectional with a 4.2 m wall. Expect 900 mm of spare width and questions about doorway width and chaise position.
+With no API key, open [localhost:3000](http://localhost:3000) and choose **View sample assessment**. The [example request](src/lib/fixtures/request.json) compares a 330 cm sectional with a 4.2 m wall. Expect 900 mm of spare width and questions about doorway width and chaise position.
 
-Every valid submission returns the same [synthetic result](src/lib/fixtures/sectional.json). Use sample data only. The form posts JSON to `/api/evaluate` with a required `goal` and optional `dimensions` and `notes` strings. No uploads, model calls, database, authentication or saved history are enabled. Checklist answers are planned for Week 3.
+## Live Turn 1
+
+Set `OPENAI_API_KEY` in an untracked `.env.local` (see [.env.example](.env.example)) and restart the server. Optionally set `OPENAI_MODEL` to a Responses model supporting strict Structured Outputs. The default is `gpt-5-mini`. Confirm **AI assessment** before choosing **Check fit**. Live calls may incur API charges. Use synthetic data and keep this unauthenticated demo local.
+
+The form posts JSON to `/api/evaluate` with required `goal` and optional `dimensions` and `notes` strings (2,000 characters each). Live mode sends that text to OpenAI with `store: false`. Links are references only. Write each measurement with a unit, e.g. “125 cm wide opening” and “1.2 m wide cabinet”. The server recognizes m, cm and mm in whole-millimetre increments, checks cited values and verifies subtraction. The model interprets which measurements apply. This is preliminary guidance, never professional approval.
+
+A missing or blank key selects the fixed [synthetic result](src/lib/fixtures/sectional.json) for every valid request. The response header `X-Assessment-Source` identifies `fixture` or `openai`. Live failures return 502 or 504 and allow retry with the draft intact. Uploads, saved history and checklist answers are not enabled.
 
 ## Verification
 

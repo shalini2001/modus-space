@@ -1,5 +1,5 @@
-import sectional from "../../../lib/fixtures/sectional.json";
-import { initialAssessment } from "../../../server/prompts";
+import OpenAI from "openai";
+import { assess, liveEnabled } from "../../../server/turn-one";
 
 export async function POST(request: Request) {
   const input = await request.json().catch(() => null);
@@ -24,10 +24,18 @@ export async function POST(request: Request) {
   }
 
   try {
-    return Response.json(initialAssessment(sectional));
+    return Response.json(await assess(input), {
+      headers: { "X-Assessment-Source": liveEnabled() ? "openai" : "fixture" },
+    });
   } catch (error) {
-    const detail =
-      error instanceof Error ? error.message : "Invalid assessment";
-    return Response.json({ error: detail }, { status: 502 });
+    const timeout = error instanceof OpenAI.APIConnectionTimeoutError;
+    return Response.json(
+      {
+        error: timeout
+          ? "The assessment timed out."
+          : "Could not verify the assessment.",
+      },
+      { status: timeout ? 504 : 502 },
+    );
   }
 }

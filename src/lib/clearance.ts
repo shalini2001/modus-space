@@ -1,7 +1,6 @@
-// Synthetic fixtures use dimensions representable in whole millimetres.
 type Dimension = [value: number, unit: "m" | "cm" | "mm"];
 
-function millimetres([value, unit]: Dimension) {
+export function millimetres([value, unit]: Dimension) {
   const scaled = value * { m: 1000, cm: 10, mm: 1 }[unit];
   const mm = Math.round(scaled);
   if (

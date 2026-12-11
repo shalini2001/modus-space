@@ -401,3 +401,211 @@ it("bounds multipart bytes even without a Content-Length header", async () => {
   expect(response.status).toBe(422);
   expect((await response.json()).error).toContain("too large");
 });
+
+const originalInputs = {
+  goal: "Will a 1.2 m wide, 45 cm deep cabinet fit in my alcove?",
+};
+const width = { id: "alcove.width", value: "125 cm" };
+const depth = { id: "alcove.depth", value: "40 cm" };
+const send = (data: unknown) => post(JSON.stringify(data));
+
+it("keeps width through partial answers, a depth shortfall and a correction", async () => {
+  vi.stubEnv("OPENAI_API_KEY", "synthetic-key");
+  vi.stubEnv("FIXTURE_MODE", "true");
+  const first = await (await send(originalInputs)).json();
+  expect(first.spatial_analysis).toEqual([]);
+  const saved = { ...first.missing_information[0], ...width };
+  const second = await (
+    await send({
+      originalInputs,
+      previousAssessment: first,
+      turn: 2,
+      userAnswers: [width, { ...depth, value: " " }],
+    })
+  ).json();
+  expect(second.spatial_analysis[0].clearance_mm).toBe(50);
+  expect(second.missing_information).toEqual([first.missing_information[1]]);
+  const third = await (
+    await send({
+      originalInputs,
+      previousAssessment: second,
+      turn: 3,
+      userAnswers: [saved, depth],
+    })
+  ).json();
+  expect(third.verdict.status).toBe("not_feasible");
+  expect(third.spatial_analysis).toMatchObject([
+    { clearance_mm: 50 },
+    { clearance_mm: -50 },
+  ]);
+  expect(third.missing_information).toEqual([]);
+  expect(third.recommendations.join(" ")).toContain("shallower");
+  const fourth = await (
+    await send({
+      originalInputs,
+      previousAssessment: third,
+      turn: 4,
+      userAnswers: [
+        saved,
+        { ...second.missing_information[0], value: "0.45 m" },
+      ],
+    })
+  ).json();
+  expect(fourth.verdict.summary).toContain("no margin");
+  expect(fourth.spatial_analysis[1].clearance_mm).toBe(0);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+const entry = { id: "entry.width", value: "80 cm" };
+const follow = {
+  originalInputs: sample,
+  previousAssessment: fixture,
+  turn: 2,
+  userAnswers: [entry],
+};
+it.each([
+  { turn: 1 },
+  { turn: 2.1 },
+  { previousAssessment: { ...fixture, extra: true } },
+  { userAnswers: null },
+  { userAnswers: [] },
+  { userAnswers: [entry, entry] },
+  { userAnswers: [width] },
+  ...["", "0 cm", "80", "80 or 90 cm", "0.1 mm"].map((value) => ({
+    userAnswers: [{ ...entry, value }],
+  })),
+])("rejects malformed follow-up %j before inference", async (patch) => {
+  vi.stubEnv("OPENAI_API_KEY", "synthetic-key");
+  expect((await send({ ...follow, ...patch })).status).toBe(422);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("rechecks the delivery route without assuming a package width and keeps inspection", async () => {
+  const previousAssessment = {
+    ...fixture,
+    verdict: { ...fixture.verdict, requires_pro_inspection: true },
+  };
+  const next = await (await send({ ...follow, previousAssessment })).json();
+  expect(next.verdict.requires_pro_inspection).toBe(true);
+  expect(next.missing_information.map((q: { id: string }) => q.id)).toEqual([
+    "sofa.chaise",
+    "package.width",
+  ]);
+  expect(next.spatial_analysis).toEqual(fixture.spatial_analysis);
+});
+
+it("sends original images and validated answers through Responses and retries invalid output", async () => {
+  const first = await (await send(originalInputs)).json();
+  const input = new FormData();
+  input.set(
+    "evaluation",
+    JSON.stringify({
+      originalInputs,
+      previousAssessment: first,
+      turn: 2,
+      userAnswers: [width],
+    }),
+  );
+  attach(input, "roomPhoto", await synthetic().png().toBuffer());
+  const updated = {
+    ...first,
+    missing_information: first.missing_information.slice(1),
+    spatial_analysis: [
+      {
+        axis: "width",
+        available_mm: 1250,
+        required_mm: 1200,
+        clearance_mm: 50,
+        source_ids: ["answer alcove.width #3 (125 cm)", "goal #1 (1.2 m)"],
+      },
+    ],
+  };
+  for (const output of [
+    "broken",
+    JSON.stringify({ ...updated, extra: true }),
+    JSON.stringify({ ...updated, missing_information: [] }),
+    JSON.stringify({
+      ...updated,
+      spatial_analysis: [{ ...updated.spatial_analysis[0], clearance_mm: 45 }],
+    }),
+  ]) {
+    respond(output);
+    expect((await post(input)).status).toBe(502);
+  }
+  respond(JSON.stringify(updated));
+  expect(await (await post(input)).json()).toEqual(updated);
+  const request = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+  expect(request.instructions).toContain("executing a Turn 2+ re-evaluation");
+  expect(request.text.format).toMatchObject({ strict: true, schema });
+  const [context, label, image] = request.input[0].content;
+  expect(JSON.parse(context.text)).toMatchObject({
+    draft: originalInputs,
+    turn: 2,
+    previousAssessment: first,
+    userAnswers: [width],
+    measurements_mm: { "answer alcove.width #3 (125 cm)": 1250 },
+  });
+  expect(label.text).toBe("Room photo");
+  expect(image.type).toBe("input_image");
+});
+
+it("rejects dropped professional inspection on a live update", async () => {
+  respond(JSON.stringify(unknown));
+  const previousAssessment = {
+    ...fixture,
+    verdict: { ...fixture.verdict, requires_pro_inspection: true },
+  };
+  expect((await send({ ...follow, previousAssessment })).status).toBe(502);
+});
+
+it("uses accumulated measurements in the live Turn 3 request", async () => {
+  const first = await (await send(originalInputs)).json();
+  const saved = { ...first.missing_information[0], ...width };
+  const second = await (
+    await send({
+      originalInputs,
+      previousAssessment: first,
+      turn: 2,
+      userAnswers: [width],
+    })
+  ).json();
+  second.spatial_analysis[0].source_ids = [
+    "answer alcove.width #3 (125 cm)",
+    "goal #1 (1.2 m)",
+  ];
+  const expected = {
+    ...second,
+    verdict: {
+      ...second.verdict,
+      status: "not_feasible",
+      summary: "The new depth is 50 mm short.",
+    },
+    missing_information: [],
+    spatial_analysis: [
+      ...second.spatial_analysis,
+      {
+        axis: "depth",
+        available_mm: 400,
+        required_mm: 450,
+        clearance_mm: -50,
+        source_ids: ["answer alcove.depth #4 (40 cm)", "goal #2 (45 cm)"],
+      },
+    ],
+    risks_and_constraints: ["The cabinet projects beyond the alcove."],
+    recommendations: ["Choose a shallower cabinet."],
+  };
+  respond(JSON.stringify(expected));
+  const response = await send({
+    originalInputs,
+    previousAssessment: second,
+    turn: 3,
+    userAnswers: [saved, depth],
+  });
+  expect(await response.json()).toEqual(expected);
+  const request = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+  expect(JSON.parse(request.input)).toMatchObject({
+    turn: 3,
+    previousAssessment: second,
+    userAnswers: [saved, depth],
+  });
+});

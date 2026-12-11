@@ -124,3 +124,15 @@ it.each([
 ])("compares %i cm with 1.2 m", (cm, expected) => {
   expect(compare([cm, "cm"], [1.2, "m"]).clearance_mm).toBe(expected);
 });
+
+it("keeps the partial Turn 2 checklist stable when the model changes a pending answer type", () => {
+  const remaining = {
+    ...fixture.missing_information[1],
+    answer_type: "measurement",
+  };
+  expect(() =>
+    reevaluation({ ...fixture, missing_information: [remaining] }, previous, [
+      "entry.width",
+    ]),
+  ).toThrow("sofa.chaise");
+});

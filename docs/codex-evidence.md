@@ -219,3 +219,25 @@ The exact model selection, effort setting, and reasons for choosing them were un
 | git diff --cached --check | Reviewed the staged implementation and passed whitespace checks. |
 
 **Unrun** — Hosted image interpretation and account access remain unverified because no API key was configured. Browser checks used synthetic images and local responses.
+
+### Session 009
+
+**Date and lifecycle** — 2026-12-11 · Design, Build, Test and Review
+
+**Goal and human decision** — The developer requested interactive partial answers, Turn 2+ Responses calls, fixture fallback, preservation of the last valid result, verification and a push. The developer supplied the exact prompt and required the five-part contract to stay unchanged.
+
+**Codex settings** — GPT-6-based Codex. Exact variant, reasoning effort and reasons for selecting them are unknown. Hosted inference was unrun. SDK tests used mocked Responses transport.
+
+**Design and Build** — [Build 1d30e5a](https://github.com/shalini2001/modus-space/commit/1d30e5add5950ca076d77ffda9fb93854e29a654) saves the [prompt](../src/server/prompts/turn2-system.ts) verbatim. The repository uses Ajv and JSON Schema v1. Separate adapter instructions map the prompt’s uppercase statuses to the three existing values and keep confidence in prose. The browser resends the original text, files, prior assessment and accumulated answers. History is page-local and unauthenticated. The server revalidates inputs, images, output, arithmetic, unresolved questions and inspection flags. See the [demo steps](../README.md#re-evaluate-a-fit).
+
+**Test** — [Test de981b3](https://github.com/shalini2001/modus-space/commit/de981b3d052ae8a628529e4d04554eaef3e56a4c) covers partial answers, corrections, unanswered IDs, original image context, malformed requests and model failures.
+
+| Check | Expected and observed outcome |
+| --- | --- |
+| Node 24.11.0, npm run typecheck and npm run check:prompts | TypeScript passed and 44 contract tests passed. |
+| npm test | 105 passed. Invalid inputs returned 422. Invalid model JSON, dropped unanswered items, bad clearance and lost inspection flags returned 502. Valid retries succeeded. |
+| npm run lint and npm run build | Both passed. Production routes include / and /api/evaluate. |
+| Production Chrome via local Playwright, fixture mode at 127.0.0.1 port 3262 | At 1300 and 375 px, a synthetic PNG and the cabinet goal produced two questions. Width 125 cm gave +50 mm with depth open. An intercepted malformed HTTP 200 response preserved Turn 2 and the 40 cm draft. Retry kept +50 mm width and showed −50 mm depth, not feasible. Correcting depth to 50 cm gave feasible on Turn 4. No horizontal overflow. |
+| Staged review and git diff --cached --check | Implementation and test diffs reviewed. Both whitespace checks passed. |
+
+**Review** — The first browser assertion failed because CSS capitalized the unit as “Mm”. Restricted capitalization to the first letter of each comparison. Rebuilt and repeated the case-sensitive check at both widths. Both displayed “mm”. Hosted model quality, account access and deployment remain unverified.

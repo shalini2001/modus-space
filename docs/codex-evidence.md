@@ -196,3 +196,26 @@ The exact model selection, effort setting, and reasons for choosing them were un
 | Staged review and git diff --cached --check | Implementation diff inspected and whitespace check passed. |
 
 **Unrun** — No API key available for hosted model verification. Live response quality and account access remain unverified. Uploads and the interactive Turn 2 loop remain outside this text integration.
+
+### Session 008
+
+**Date and lifecycle** — 2026-12-11 · Build, Test and Review
+
+**Goal and human decision** — The developer requested Turn 1 room photo and floor plan uploads, server validation, unchanged schema and fixture fallback, all checks, evidence, commit and push.
+
+**Codex settings** — GPT-6-based Codex. Exact variant, reasoning effort and rationale for both choices unknown. The Responses API tests used synthetic stubs. No hosted inference ran.
+
+**Changes** — [Build 40936b2](https://github.com/shalini2001/modus-space/commit/40936b2a09f604c86d1b70d73b61a2f1c791b869) adds [optional image controls](../src/app/RoomForm.tsx), [bounded multipart parsing and decoding](../src/server/submission.ts) and [labeled image inputs](../src/server/turn-one.ts). Text-only JSON still works. See [upload limits and privacy](../README.md#optional-room-images) and [synthetic route cases](../tests/evaluate.test.ts).
+
+**Review decision** — File names and declared types cannot establish valid content. Check signatures, dimensions and decoded pixels before either assessment mode. Process one JPEG or PNG per field in memory, up to 5 MiB, 20 megapixels and 8,192 pixels per side. Apply orientation and strip metadata before sending. Keep measurements tied to typed evidence. A mocked comparison with only an unscaled plan returned 502 as expected.
+
+| Check | Expected and observed outcome |
+| --- | --- |
+| Dependency setup | Offline Sharp promotion initially missed registry metadata. Network-enabled installation succeeded. Node 24.11.0 and npm ci --offline --no-fund installed 486 packages with an ESLint deprecation warning. |
+| npm run typecheck and npm run check:prompts | Passed TypeScript and all 43 prompt contract checks. The v1 schema is unchanged. |
+| npm test | 87 passed including 20 new cases for attachments, missing scale, metadata, invalid content, field duplication and size limits. Invalid uploads returned 422 before inference. |
+| npm run lint and npm run build | Passed lint and production build for / and /api/evaluate. |
+| Production Chrome smoke via local Playwright | Passed at 1300 and 375 px on 127.0.0.1 ports 3257 (fixture) and 3258 (local Responses stub). Submitted a synthetic JPEG, corrupt PNG and product URL. The error named the plan. Photo and notes survived, as did the previous fixture result. Replacing the PNG and retrying returned 200 and 900 mm clearance. Removal and horizontal overflow checks passed. The stub received both labeled images. |
+| git diff --cached --check | Reviewed the staged implementation and passed whitespace checks. |
+
+**Unrun** — Hosted image interpretation and account access remain unverified because no API key was configured. Browser checks used synthetic images and local responses.

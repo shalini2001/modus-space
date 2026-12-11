@@ -14,7 +14,7 @@ Link each relevant session below. A link records a contribution, not completion 
 | Build | Focused diff and example input and output | — |
 | Test | Fixture, expected and actual results, and regression coverage | — |
 | Review | Finding, severity, human decision, and verification of the fix | — |
-| Ship | Release commit, live URL or runnable package, setup steps, and smoke test | — |
+| Ship | Release commit, live URL or runnable package, setup steps, and smoke test | [003](#session-003) |
 | Automate | Script or workflow, trigger, and actual run log | — |
 
 ## Reusable session template
@@ -70,7 +70,7 @@ The exact model selection, effort setting, and reasons for choosing them were un
 | `wc -l AGENTS.md` | Confirm a nonempty guide | 57 lines | Pass |
 | Prompt checks, app tests, lint, and production build | Verify application behavior once scripts exist | No application or package scripts were present | Unrun |
 
-**Open items** — Confirm intermediate stage names against the competition rubric. Replace placeholder commands when the app is scaffolded. Link the guide's first commit when available.
+**Open items** — Confirm intermediate stage names against the competition rubric. Replace placeholder commands when the app is scaffolded.
 
 ### Session 002
 
@@ -84,4 +84,23 @@ The exact model selection, effort setting, and reasons for choosing them were un
 
 **Verification** — All eight index labels matched [AGENTS.md](../AGENTS.md). `git check-ignore` matched sample environment files, private uploads, dependencies, and build output. It left `.env.example`, `package-lock.json`, and a sample test fixture eligible for tracking. Application checks remain unrun because no app or package scripts exist.
 
-**Commit reference** — Run `git log --max-parents=0 --oneline main` to identify the root commit containing both documents.
+**Commit reference** — [`0493b7c`](https://github.com/shalini2001/modus-space/commit/0493b7c6782ecb41f01d379ac7d4f2a12d965500) contains the guide, evidence pack, and `.gitignore`.
+
+### Session 003
+
+**Date and task** — 2026-12-11 · Publish the repository and verify the initial push
+
+**Lifecycle** — Ship
+
+**Human decision** — The developer requested a public GitHub repository named `modus-space`, a push to `main`, and a record of the result.
+
+**Codex contribution** — Published [shalini2001/modus-space](https://github.com/shalini2001/modus-space) through GitHub Desktop, connected `origin`, and pushed [initial commit `0493b7c`](https://github.com/shalini2001/modus-space/commit/0493b7c6782ecb41f01d379ac7d4f2a12d965500) to [`main`](https://github.com/shalini2001/modus-space/tree/main). The exact model, reasoning effort, and selection rationale are unknown.
+
+**Verification** — Before the evidence update, both checks returned `0493b7c6782ecb41f01d379ac7d4f2a12d965500`.
+
+| Check | Result |
+| --- | --- |
+| `git rev-parse HEAD origin/main` | Local and remote-tracking commits matched. |
+| `GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote origin refs/heads/main` | GitHub returned the same commit for `main` without authentication, confirming public access. |
+
+**Open items** — A live app URL or runnable release and a smoke test are still pending. Application checks were unrun because no app or package scripts existed.

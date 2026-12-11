@@ -1,14 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 
-async function submitCabinet(page: Page, notes = "") {
-  await page.goto("/");
-  await page
-    .getByLabel("What would you like to check?")
-    .fill("Will a 1.2 m wide, 45 cm deep cabinet fit in my alcove?");
-  await page.getByLabel("Room dimensions").clear();
-  await page.getByLabel("Product specs or notes").fill(notes);
-  await page.getByLabel("Room photo").setInputFiles({
+const cabinet = "Will a 1.2 m wide, 45 cm deep cabinet fit in my alcove?";
+const product = "https://example.invalid/cabinet";
+
+async function syntheticImage() {
+  return {
     name: "unscaled.png",
     mimeType: "image/png",
     buffer: await sharp({
@@ -16,7 +13,15 @@ async function submitCabinet(page: Page, notes = "") {
     })
       .png()
       .toBuffer(),
-  });
+  };
+}
+
+async function submitCabinet(page: Page, notes = "") {
+  await page.goto("/");
+  await page.getByLabel("What would you like to check?").fill(cabinet);
+  await page.getByLabel("Room dimensions").clear();
+  await page.getByLabel("Product specs or notes").fill(notes);
+  await page.getByLabel(/^Room photo/).setInputFiles(await syntheticImage());
   await page.getByRole("button", { name: /View sample assessment/ }).click();
   await expect(page.getByText("Turn 1 · Sample assessment")).toBeVisible();
   await expect(
@@ -140,4 +145,70 @@ test("an exact fit discloses zero margin and unverified installation space", asy
   await expect(
     page.getByText("Installation space and delivery access remain unverified."),
   ).toBeVisible();
+});
+
+test("text-only submission and recovery from an unsupported plan", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const goal = page.getByLabel("What would you like to check?");
+  const dimensions = page.getByLabel("Room dimensions");
+  const notes = page.getByLabel("Product specs or notes");
+  const photo = page.getByLabel(/^Room photo/);
+  const plan = page.getByLabel(/^Floor plan/);
+  const submit = page.getByRole("button", { name: /View sample assessment/ });
+  await goal.fill(cabinet);
+  await dimensions.clear();
+  await notes.clear();
+  await submit.click();
+  await expect(page.getByText("No confirmed comparison yet.")).toBeVisible();
+
+  await goal.fill("Will a sectional sofa fit in my living room?");
+  await dimensions.fill("4.2 m wide × 3.6 m deep");
+  await notes.fill("330 cm wide sectional https://example.invalid/sofa");
+  await photo.setInputFiles(await syntheticImage());
+  await plan.setInputFiles({
+    name: "plan.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4"),
+  });
+  await submit.click();
+  await expect(
+    page.getByText(/Floor plan must be a JPEG or PNG/),
+  ).toBeVisible();
+  await expect(goal).toHaveValue(
+    "Will a sectional sofa fit in my living room?",
+  );
+  await expect(dimensions).toHaveValue("4.2 m wide × 3.6 m deep");
+  await expect(notes).toHaveValue(
+    "330 cm wide sectional https://example.invalid/sofa",
+  );
+  await expect(photo).toHaveValue(/unscaled\.png$/);
+  await plan.setInputFiles({ ...(await syntheticImage()), name: "plan.png" });
+  await page.getByRole("button", { name: /Retry/ }).click();
+  await expect(page.getByText("width · 900 mm clearance")).toBeVisible();
+  await expect(
+    page.getByRole("alert").filter({ hasText: /Floor plan/ }),
+  ).toHaveCount(0);
+});
+
+test("unscaled evidence and conflicting widths leave usable width open", async ({
+  page,
+}) => {
+  const { width } = await submitCabinet(page, product);
+  await expect(width).toBeVisible();
+  await page
+    .getByLabel("Room dimensions")
+    .fill("Usable width 119 cm or 125 cm");
+  const response = page.waitForResponse("**/api/evaluate");
+  await page.getByRole("button", { name: /View sample assessment/ }).click();
+  expect(await (await response).json()).toMatchObject({
+    verdict: { status: "needs_information" },
+    spatial_analysis: [],
+    missing_information: expect.arrayContaining([
+      expect.objectContaining({ id: "alcove.width" }),
+    ]),
+  });
+  await expect(width).toBeVisible();
+  await expect(page.getByText("No confirmed comparison yet.")).toBeVisible();
 });

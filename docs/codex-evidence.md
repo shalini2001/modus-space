@@ -11,8 +11,8 @@ Link each relevant session below. A link records a contribution, not completion 
 | Understand | User need, constraints, and observable acceptance criteria | [001](#session-001), [002](#session-002) |
 | Plan | Milestone, alternatives considered, and scope deferred | [004](#session-004) |
 | Design | Submission flow, schema decisions, or checklist state transitions | [005](#session-005) |
-| Build | Focused diff and example input and output | — |
-| Test | Fixture, expected and actual results, and regression coverage | — |
+| Build | Focused diff and example input and output | [006](#session-006) |
+| Test | Fixture, expected and actual results, and regression coverage | [006](#session-006) |
 | Review | Finding, severity, human decision, and verification of the fix | — |
 | Ship | Release commit, live URL or runnable package, setup steps, and smoke test | [003](#session-003) |
 | Automate | Script or workflow, trigger, and actual run log | — |
@@ -144,3 +144,32 @@ The exact model selection, effort setting, and reasons for choosing them were un
 | Missing keys, unexpected fields, wrong types, incomplete checklist item, and invalid status | All 12 malformed variants were rejected. |
 
 **Open items** — Extract the schema during scaffolding and retain fixtures as regression tests. Live model compatibility, domain checks, app tests, lint, and build remain unrun. The repository contains design documents only.
+
+### Session 006
+
+**Date and task** — 2026-12-11 · Week 1 fixture submission
+
+**Lifecycle** — Build and Test
+
+**Goal** — Submit a room description and render all five validated assessment sections. Reject malformed output from either turn.
+
+| Codex task | Model | Reasoning effort | Why this model | Why this effort |
+| --- | --- | --- | --- | --- |
+| Scaffold, validate and verify the demo | GPT-6-based Codex, exact variant unknown | Unknown | Unknown | Unknown |
+
+**Human decision** — The developer requested Next.js App Router, TypeScript, a local fixture endpoint, an upload placeholder and no auth or database. They approved clearing npm's download cache after installation ran out of disk space.
+
+**Codex contribution** — [Build commit a43fbcc](https://github.com/shalini2001/modus-space/commit/a43fbcc6d3f64e316d1dd35612c64a45662b4634) added the [form](../src/app/page.tsx), [API](../src/app/api/evaluate/route.ts), [shared Ajv schema](../src/lib/schema/assessment.v1.schema.json), generated TypeScript types and [tests](../tests/contract.test.ts). The [sample request](../src/lib/fixtures/request.json) and [fixed result](../src/lib/fixtures/sectional.json) show 900 mm spare along a 4.2 m wall for a 330 cm sectional. Doorway width and chaise orientation remain open. See [setup](../README.md).
+
+| Command or check | Expected result | Actual result | Status |
+| --- | --- | --- | --- |
+| Initial install attempts | Complete dependencies and lockfile | Disk exhaustion interrupted extraction and a partial tree produced an invalid lockfile | Fail |
+| Fresh lockfile, npm audit fix --package-lock-only and npm ci --no-fund | Clean installation | Node 24.11.0, npm 11.6.1, 485 packages installed, zero reported vulnerabilities after the lodash fix | Pass |
+| npm run schema:types and npm run typecheck | Generate types and compile | Both exited successfully | Pass |
+| npm run check:prompts | Both turns enforce v1, including malformed nested fields | 43 passed, including mixed units, exact fit, unknown dimensions, partial updates and inspection persistence | Pass |
+| npm test | Include route checks for valid, invalid input and invalid output | 51 total passed, including HTTP 200, 422 and 502 cases | Pass |
+| npm run lint and npm run build | Clean lint and production routes | Excluded generated types from lint after an unused directive warning. Final lint passed and Next.js built / and /api/evaluate | Pass |
+| npm run dev on loopback port 3148 and local Playwright smoke test | Render the five sections and retain draft and result on invalid response | Chrome at 1300 and 375 px passed submission, overflow check, intercepted malformed response, retention and retry | Pass |
+| git diff --cached --check | No whitespace errors | Passed for the reviewed build diff | Pass |
+
+**Open items** — AC2 exercised with fixtures. AC1 upload handling remains unrun. The image area is a placeholder. Live prompts, personalized comparisons and a browser checklist answer loop remain future work.

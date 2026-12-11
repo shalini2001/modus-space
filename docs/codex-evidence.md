@@ -14,7 +14,7 @@ The table links each working stage to its supporting session records.
 | Build | Focused diff and example input and output | [006](#session-006), [007](#session-007), [008](#session-008), [009](#session-009) |
 | Test | Fixture, expected and actual results, and regression coverage | [006](#session-006), [007](#session-007), [008](#session-008), [009](#session-009), [010](#session-010), [011](#session-011) |
 | Review | Finding, severity, human decision, and verification of the fix | [007](#session-007), [008](#session-008), [009](#session-009), [010](#session-010), [011](#session-011) |
-| Ship | Release commit, live URL or runnable package, setup steps, and smoke test | [003](#session-003), [011](#session-011) |
+| Ship | Release commit, live URL or runnable package, setup steps, and smoke test | [003](#session-003), [011](#session-011), [012](#session-012) |
 | Automate | Script or workflow, trigger, and actual run log | [010](#session-010), [011](#session-011) |
 
 ## Reusable session template
@@ -300,3 +300,15 @@ The exact model selection, effort setting, and reasons for choosing them were un
 [Tests c69d8e9](https://github.com/shalini2001/modus-space/commit/c69d8e90c007423a02979f8397c4b0a17fb8f07a) closed gaps in AC1 and AC3 browser coverage. The first AC1 run failed because the upload locator also matched the Remove button. Anchoring both labels fixed this test-only issue. In the clean archive, `npm run typecheck`, `npm run lint`, `npm run check:prompts` (44), `npm test` (105 including those 44) and `npm run test:e2e` (6 in 4.3 seconds on port 3262) all passed. Reviewed staged release changes and passed `git diff --cached --check`.
 
 **Automate** — Verified successful push runs for [37fe47a before the audit](https://github.com/shalini2001/modus-space/actions/runs/48809273129) and [ef537d6 for the release](https://github.com/shalini2001/modus-space/actions/runs/48810785211). The pull request trigger was unrun.
+
+### Session 012
+
+**Date and lifecycle** — 2026-12-11 · Ship
+
+**Goal and human decision** — The developer requested one Docker Compose command for judges, with fixtures by default and live assessments when a key is supplied. Model family was GPT-6-based Codex. Exact variant, reasoning effort and selection rationale are unknown.
+
+**Release** — [a786c4e](https://github.com/shalini2001/modus-space/commit/a786c4e1f4358f56e7523e768385d81d704f9307) adds the [Docker quickstart](../README.md#run-with-docker). Run `docker compose up --build` and open http://localhost:3000. The image pins the Node 24 base by digest, installs with `npm ci` and runs as the node user. Only the Docker build opts into standalone output so Playwright can keep using `npm start`.
+
+**Verification** — On Node 24.11.0, `npm run typecheck`, `npm run check:prompts` (44), `npm test` (105), `npm run lint`, `npm run build`, `DOCKER_BUILD=1 npm run build` and `npm run test:e2e` (6) passed. Both builds initially hit ENOSPC. Cleared generated build artifacts and retried successfully. Reviewed the staged diff and passed `git diff --cached --check`. Compose v2.38.2 resolved `docker compose config` to port 3000 and an empty key when unset, and passed through a synthetic key when set. `npm exec --yes --package=dockerfile-utils -- dockerfile-utils lint Dockerfile` passed.
+
+**Smoke test and limits** — Docker Desktop failed to provide a responsive daemon during the disk shortage. Image build and container run were unrun. Copied `.next/static` into `.next/standalone/.next/` and ran `node server.js` there on 127.0.0.1:3263. Both modes served the page and CSS with HTTP 200. With a blank key, posting the [sample request](../src/lib/fixtures/request.json) to /api/evaluate returned HTTP 200, source fixture, needs_information and 900 mm spare as expected. Restarting with a synthetic key showed **AI assessment**. Live inference was unrun. Restored the normal production build afterward.

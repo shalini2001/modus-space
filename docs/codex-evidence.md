@@ -9,7 +9,7 @@ Link each relevant session below. A link records a contribution, not completion 
 | Stage | Evidence to attach | Sessions |
 | --- | --- | --- |
 | Understand | User need, constraints, and observable acceptance criteria | [001](#session-001), [002](#session-002) |
-| Plan | Milestone, alternatives considered, and scope deferred | — |
+| Plan | Milestone, alternatives considered, and scope deferred | [004](#session-004) |
 | Design | Submission flow, schema decisions, or checklist state transitions | — |
 | Build | Focused diff and example input and output | — |
 | Test | Fixture, expected and actual results, and regression coverage | — |
@@ -104,3 +104,21 @@ The exact model selection, effort setting, and reasons for choosing them were un
 | `GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote origin refs/heads/main` | GitHub returned the same commit for `main` without authentication, confirming public access. |
 
 **Open items** — A live app URL or runnable release and a smoke test are still pending. Application checks were unrun because no app or package scripts existed.
+
+### Session 004
+
+**Date and task** — 2026-12-11 · Plan the four-week solo MVP
+
+**Lifecycle** — Plan
+
+**Human decision** — The developer requested a four-week roadmap, MVP scope, milestones, and acceptance criteria. The proposed scope and sequencing are pending implementation.
+
+**Codex contribution** — Drafted the [project plan](project-plan.md) around one room and one proposal. Proposed session-only state and user-confirmed measurements to defer accounts and catalog scraping. Defined a three-turn cabinet example for regression and release testing.
+
+| Codex task | Model | Reasoning effort | Why this model | Why this effort |
+| --- | --- | --- | --- | --- |
+| Write the roadmap and update the evidence index | Unknown | Unknown | Unknown | Unknown |
+
+**Verification** — A Python check confirmed four weekly milestones, AC1–AC8, local document links, session anchors, and the sample width and depth calculations. Application tests, prompt checks, lint, and build remain unrun because the repository has no application or package scripts. The demo describes expected behavior.
+
+**Open items** — Scaffold the app, define the shared schema, and verify the Week 1 fixture flow.
